@@ -1,33 +1,44 @@
 # License Plate Detection & OCR
 
-This project finds and reads Azerbaijani license plates.
+A Python pipeline for reading Azerbaijani license plates in photos and video. It locates each plate, straightens the crop and checks the recognized text against the local `00-XX-000` format.
 
-YOLOv8 finds the plate. OpenCV crops and straightens it. EasyOCR reads the text. Simple rules check the `00-XX-000` format and fix common letter/digit errors.
+[Quick start](start.md) · [Test report](reports/report.md) · [Failure examples](reports/report.md#failure-examples) · [Model source](models/README.md)
 
-**[Start here](start.md)** · **[Test report and failures](reports/report.md)**
+## From image to text
 
-## What is included?
+| Stage | Method |
+| --- | --- |
+| Detection | YOLOv8 proposes plate locations, including multiple plates per image. |
+| Preprocessing | OpenCV adds padding and corrects the angle of each crop. |
+| Recognition | EasyOCR reads the text. Position-specific rules resolve common letter and digit mix-ups. |
 
-- 58 photos: 34 for development and 24 for testing.
-- Model-based detection, padded crops and support for multiple plates.
-- Terminal results and a saved image with boxes.
-- Two-line text reading, format checks, video input and a parking log.
+The [pipeline](plate_pipeline/pipeline.py) returns the original OCR output alongside the cleaned text, bounding box and confidence scores.
 
-The test result is **19/25 readable plates correct (76%)**, including background plates. Mean IoU is **0.7606**. The report explains the errors. The three two-line checks use synthetic crops; real two-line photos have not been tested.
+## Read a plate
 
-EasyOCR is the default. **You do not need Tesseract.** Tesseract is a second OCR tool kept only for the optional comparison bonus.
-
-The detector is included. EasyOCR downloads its models on first use. No training is needed. See [model details](models/README.md) for the source and limits.
-
-Python use:
+Follow the [setup guide](start.md) to install the dependencies. The repository includes detector weights and sample images. EasyOCR downloads its models on first use.
 
 ```python
 from plate_pipeline import PlatePipeline
 
-read_plate = PlatePipeline()
-print(read_plate("data/images/car_1.png"))
+reader = PlatePipeline()
+for plate in reader("data/images/car_1.png"):
+    print(plate["display_text"], plate["format_valid"])
 ```
 
-Boxes come from the model. Image names and test labels are never used to predict text. Use any filename for a new image; labels are needed only for evaluation.
+## Where errors occur
 
-Code: AGPL-3.0. Photos keep their original rights.
+I evaluated 24 held-out images from a collection of 58 photos. Detection reached **90.0% recall** at an IoU threshold of 0.5. Both OCR engines received the same detection boxes.
+
+| OCR engine | Exact matches on 25 readable plates | Character error rate |
+| --- | ---: | ---: |
+| EasyOCR (default) | 19/25 | 9.14% |
+| Tesseract (optional) | 12/25 | 36.00% |
+
+A plate can pass the format check and still contain a wrong digit. In one [test example](reports/report.md#car_15png), OCR read a 4 as Z, and the correction rule converted Z to 2. Keeping both outputs makes this error easier to trace.
+
+The evaluation includes readable background plates. Two-line recognition was checked on three synthetic crops and still needs testing on real two-line plates.
+
+[Run the evaluation](evaluate.py) · [Compare detection speed across resolutions](https://github.com/yagubbx/Detector-Speed-Benchmark)
+
+Code is licensed under [AGPL-3.0](LICENSE). Photos retain their original rights.

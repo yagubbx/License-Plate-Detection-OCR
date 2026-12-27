@@ -11,8 +11,6 @@ git clone https://github.com/yagubbx/License-Plate-Detection-OCR.git
 cd License-Plate-Detection-OCR
 ```
 
-This compact version is in the ZIP only until it is uploaded to GitHub.
-
 ## 2. Install once
 
 ```powershell
